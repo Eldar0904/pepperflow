@@ -392,6 +392,7 @@ export function queueAgentChange(agent: any) {
     _type: 'agent',
     ...agent,
     deviceId: meta.deviceId,
+    updatedAt: agent.updatedAt || new Date().toISOString(),
   })
   tryPush()
 }

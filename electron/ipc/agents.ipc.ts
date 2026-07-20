@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
+import { queueAgentChange, isAuthenticated } from '../services/sync-client'
 
 // ─── Store Path ────────────────────────────────────────────────────────
 
@@ -46,6 +47,13 @@ function saveAgents(agents: AgentPersona[]) {
     writeFileSync(AGENTS_FILE, JSON.stringify(agents, null, 2))
   } catch (e) {
     console.error('[agents.ipc] Failed to save agents:', e)
+  }
+}
+
+// Helper: queue for sync if authenticated
+function syncAgent(agent: AgentPersona) {
+  if (isAuthenticated()) {
+    queueAgentChange(agent)
   }
 }
 
@@ -122,6 +130,7 @@ export function registerAgentHandlers() {
 
     agents.push(newAgent)
     saveAgents(agents)
+    syncAgent(newAgent)
     return newAgent
   })
 
@@ -136,11 +145,21 @@ export function registerAgentHandlers() {
       updatedAt: new Date().toISOString(),
     }
     saveAgents(agents)
+    syncAgent(agents[idx])
     return agents[idx]
   })
 
   ipcMain.handle('agents:delete', async (_event, id: string) => {
     const agents = loadAgents()
+    const existing = agents.find((a) => a.id === id)
+    // No server tombstone yet — deactivate remotely so PWA reflects removal intent
+    if (existing) {
+      syncAgent({
+        ...existing,
+        active: false,
+        updatedAt: new Date().toISOString(),
+      })
+    }
     const filtered = agents.filter((a) => a.id !== id)
     saveAgents(filtered)
     return true
@@ -154,6 +173,7 @@ export function registerAgentHandlers() {
     agents[idx].active = !agents[idx].active
     agents[idx].updatedAt = new Date().toISOString()
     saveAgents(agents)
+    syncAgent(agents[idx])
     return agents[idx]
   })
 }

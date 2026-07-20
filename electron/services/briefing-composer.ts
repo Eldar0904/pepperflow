@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
 import { runAllAgents } from './agent-runner'
+import { queueBriefingChange, isAuthenticated } from './sync-client'
 
 // ─── Types ─────────────────────────────────────────────────────────────
 
@@ -101,6 +102,10 @@ export async function generateBriefing(agents: any[]): Promise<Briefing> {
   const history = loadBriefings().filter((b) => b.date !== today)
   history.push(briefing)
   saveBriefings(history)
+
+  if (isAuthenticated()) {
+    queueBriefingChange(briefing)
+  }
 
   return briefing
 }
