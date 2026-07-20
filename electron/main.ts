@@ -1,0 +1,118 @@
+import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain } from 'electron'
+import { join } from 'path'
+import { mkdirSync } from 'fs'
+import { is } from '@electron-toolkit/utils'
+import { registerAllIpcHandlers } from './ipc'
+
+let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1000,
+    height: 700,
+    minWidth: 480,
+    minHeight: 400,
+    frame: false,          // Frameless for custom titlebar
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: 'transparent',
+      symbolColor: '#666',
+      height: 48,
+    },
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+    show: false,
+  })
+
+  // Graceful show
+  mainWindow.on('ready-to-show', () => {
+    mainWindow?.show()
+  })
+
+  // Hide to tray instead of closing
+  mainWindow.on('close', (e) => {
+    if (!app.isQuitting) {
+      e.preventDefault()
+      mainWindow?.hide()
+    }
+  })
+
+  // Load renderer
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function createTray() {
+  // TODO: Replace with actual icon path
+  const icon = nativeImage.createEmpty()
+  tray = new Tray(icon)
+
+  const contextMenu = Menu.buildFromTemplate([
+    { label: 'Show Pepperflow', click: () => mainWindow?.show() },
+    { type: 'separator' },
+    {
+      label: 'Quit Pepperflow',
+      click: () => {
+        app.isQuitting = true
+        app.quit()
+      },
+    },
+  ])
+
+  tray.setToolTip('Pepperflow')
+  tray.setContextMenu(contextMenu)
+  tray.on('click', () => mainWindow?.show())
+}
+
+// ─── IPC Handlers ────────────────────────────────────────────────────
+
+ipcMain.handle('system:hermes-status', async () => {
+  // TODO: Ping Hermes API
+  return { connected: true, latency: 12 }
+})
+
+ipcMain.handle('system:theme', async () => {
+  return { theme: 'system' }
+})
+
+// ─── App Lifecycle ───────────────────────────────────────────────────
+
+app.whenReady().then(() => {
+  // Ensure data directory exists
+  const dataDir = join(app.getPath('userData'), 'data')
+  mkdirSync(dataDir, { recursive: true })
+
+  registerAllIpcHandlers()
+  createWindow()
+  createTray()
+})
+
+app.on('window-all-closed', () => {
+  // Stay running in tray on Windows
+  if (process.platform !== 'win32') {
+    app.quit()
+  }
+})
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow()
+  } else {
+    mainWindow?.show()
+  }
+})
+
+// Extend app type for isQuitting flag
+declare module 'electron' {
+  interface App {
+    isQuitting?: boolean
+  }
+}
