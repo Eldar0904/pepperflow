@@ -43,10 +43,24 @@ const api = {
     getHistory: (limit?: number) => ipcRenderer.invoke('briefing:history', limit),
   },
 
+  // ─── Settings / Data ─────────────────────────────────────────
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    update: (patch: any) => ipcRenderer.invoke('settings:update', patch),
+  },
+
+  data: {
+    getPath: () => ipcRenderer.invoke('data:path'),
+    openFolder: () => ipcRenderer.invoke('data:open-folder'),
+    exportTasks: () => ipcRenderer.invoke('data:export-tasks'),
+  },
+
   // ─── Sync ────────────────────────────────────────────────────
   sync: {
     login: (email: string, password: string) => ipcRenderer.invoke('sync:login', email, password),
-    register: (email: string, password: string, displayName?: string) => ipcRenderer.invoke('sync:register', email, password, displayName),
+    register: (email: string, password: string, displayName?: string) =>
+      ipcRenderer.invoke('sync:register', email, password, displayName),
+    loginGoogle: () => ipcRenderer.invoke('sync:loginGoogle'),
     logout: () => ipcRenderer.invoke('sync:logout'),
     status: () => ipcRenderer.invoke('sync:status'),
     pull: () => ipcRenderer.invoke('sync:pull'),
@@ -54,7 +68,9 @@ const api = {
     onUpdate: (cb: (result: any) => void) => {
       const handler = (_: any, result: any) => cb(result)
       ipcRenderer.on('sync:updated', handler)
-      return () => { ipcRenderer.removeListener('sync:updated', handler) }
+      return () => {
+        ipcRenderer.removeListener('sync:updated', handler)
+      }
     },
   },
 

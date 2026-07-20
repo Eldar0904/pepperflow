@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AppearanceSettings } from './AppearanceSettings'
+import { SyncSettings } from './SyncSettings'
 import { ConnectionSettings } from './ConnectionSettings'
 import { BriefingSettings } from './BriefingSettings'
 import { ReminderSettings } from './ReminderSettings'
@@ -22,6 +23,8 @@ export function SettingsView() {
     <div className="flex-1 overflow-y-auto">
       <div className="max-w-lg mx-auto px-6 py-6 space-y-8 animate-fade-in">
         <AppearanceSettings />
+        <Divider />
+        <SyncSettings />
         <Divider />
         <ConnectionSettings />
         <Divider />

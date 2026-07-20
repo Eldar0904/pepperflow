@@ -1,5 +1,6 @@
 export { SettingsView } from './SettingsView'
 export { AppearanceSettings } from './AppearanceSettings'
+export { SyncSettings } from './SyncSettings'
 export { ConnectionSettings } from './ConnectionSettings'
 export { BriefingSettings } from './BriefingSettings'
 export { ReminderSettings } from './ReminderSettings'

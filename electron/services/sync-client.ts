@@ -10,8 +10,9 @@
 
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
-import { app } from 'electron'
-import { BrowserWindow } from 'electron'
+import { createServer } from 'http'
+import { app, BrowserWindow, shell } from 'electron'
+import WebSocket from 'ws'
 
 // ─── Config ────────────────────────────────────────────────────────────
 
@@ -21,17 +22,20 @@ const TASKS_FILE = join(DATA_DIR, 'tasks.json')
 const AGENTS_FILE = join(DATA_DIR, 'agents.json')
 const BRIEFINGS_FILE = join(DATA_DIR, 'briefings.json')
 
-let serverUrl = 'http://localhost:4000'
+let serverUrl = 'http://127.0.0.1:4000'
 let authToken: string | null = null
 let ws: WebSocket | null = null
 let syncInterval: NodeJS.Timeout | null = null
 let pushQueue: any[] = []
+let wsReconnectTimer: NodeJS.Timeout | null = null
+let wsShouldReconnect = false
 
 // ─── Meta Persistence ──────────────────────────────────────────────────
 
 interface SyncMeta {
   lastSync: string | null
   authToken: string | null
+  email: string | null
   deviceId: string
   serverUrl: string
 }
@@ -39,14 +43,22 @@ interface SyncMeta {
 function loadMeta(): SyncMeta {
   try {
     if (existsSync(SYNC_META_FILE)) {
-      return JSON.parse(readFileSync(SYNC_META_FILE, 'utf-8'))
+      const parsed = JSON.parse(readFileSync(SYNC_META_FILE, 'utf-8'))
+      return {
+        lastSync: parsed.lastSync ?? null,
+        authToken: parsed.authToken ?? null,
+        email: parsed.email ?? null,
+        deviceId: parsed.deviceId ?? 'desktop-' + Math.random().toString(36).slice(2, 10),
+        serverUrl: parsed.serverUrl ?? 'http://127.0.0.1:4000',
+      }
     }
   } catch {}
   return {
     lastSync: null,
     authToken: null,
+    email: null,
     deviceId: 'desktop-' + Math.random().toString(36).slice(2, 10),
-    serverUrl: 'http://localhost:4000',
+    serverUrl: 'http://127.0.0.1:4000',
   }
 }
 
@@ -78,13 +90,15 @@ export async function login(email: string, password: string): Promise<boolean> {
     })
     if (!res.ok) return false
 
-    const { token } = await res.json()
-    authToken = token
+    const data = await res.json()
+    authToken = data.token
 
     const meta = loadMeta()
-    meta.authToken = token
+    meta.authToken = data.token
+    meta.email = data.user?.email ?? email
     saveMeta(meta)
 
+    startSyncSession()
     return true
   } catch {
     return false
@@ -100,13 +114,15 @@ export async function register(email: string, password: string, displayName?: st
     })
     if (!res.ok) return false
 
-    const { token } = await res.json()
-    authToken = token
+    const data = await res.json()
+    authToken = data.token
 
     const meta = loadMeta()
-    meta.authToken = token
+    meta.authToken = data.token
+    meta.email = data.user?.email ?? email
     saveMeta(meta)
 
+    startSyncSession()
     return true
   } catch {
     return false
@@ -117,13 +133,97 @@ export function isAuthenticated(): boolean {
   return !!authToken
 }
 
+export function getSyncStatus() {
+  const meta = loadMeta()
+  return {
+    authenticated: !!authToken,
+    email: meta.email,
+    serverUrl: meta.serverUrl || serverUrl,
+    lastSync: meta.lastSync,
+  }
+}
+
 export function logout() {
   authToken = null
+  if (syncInterval) {
+    clearInterval(syncInterval)
+    syncInterval = null
+  }
+  disconnectWebSocket()
   const meta = loadMeta()
   meta.authToken = null
+  meta.email = null
   meta.lastSync = null
   saveMeta(meta)
-  disconnectWebSocket()
+}
+
+/**
+ * Google OAuth via system browser + local loopback callback.
+ * Requires GOOGLE_CLIENT_ID/SECRET on the sync server.
+ */
+export async function loginWithGoogle(): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (ok: boolean) => {
+      if (settled) return
+      settled = true
+      resolve(ok)
+    }
+
+    const server = createServer((req, res) => {
+      try {
+        const url = new URL(req.url || '/', 'http://127.0.0.1')
+        const token = url.searchParams.get('token')
+        const email = url.searchParams.get('email')
+
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        res.end(
+          '<!doctype html><html><body style="font-family:system-ui;padding:2rem">' +
+            '<h1>Signed in to Pepperflow</h1><p>You can close this window and return to the app.</p>' +
+            '</body></html>'
+        )
+
+        server.close()
+
+        if (!token) {
+          finish(false)
+          return
+        }
+
+        authToken = token
+        const meta = loadMeta()
+        meta.authToken = token
+        meta.email = email
+        saveMeta(meta)
+        startSyncSession()
+        finish(true)
+      } catch {
+        finish(false)
+      }
+    })
+
+    server.on('error', () => finish(false))
+
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address()
+      if (!addr || typeof addr === 'string') {
+        finish(false)
+        return
+      }
+      const redirect = `http://127.0.0.1:${addr.port}/callback`
+      const startUrl = `${serverUrl}/auth/google/start?redirect_to=${encodeURIComponent(redirect)}`
+      void shell.openExternal(startUrl)
+    })
+
+    setTimeout(() => {
+      try {
+        server.close()
+      } catch {
+        /* ignore */
+      }
+      finish(false)
+    }, 5 * 60 * 1000)
+  })
 }
 
 // ─── Pull ──────────────────────────────────────────────────────────────
@@ -297,8 +397,50 @@ export function queueAgentChange(agent: any) {
 }
 
 export function queueBriefingChange(briefing: any) {
-  pushQueue.push({ _type: 'briefing', ...briefing })
+  const meta = loadMeta()
+  pushQueue.push({
+    _type: 'briefing',
+    ...briefing,
+    deviceId: meta.deviceId,
+  })
   tryPush()
+}
+
+/**
+ * Enqueue current local entities so offline/seeded data reaches the server.
+ * Safe with LWW: pull runs first in startSyncSession, then this push.
+ */
+function enqueueLocalSnapshot() {
+  const meta = loadMeta()
+
+  for (const task of loadJSON(TASKS_FILE)) {
+    pushQueue.push({
+      _type: 'task',
+      ...task,
+      deviceId: meta.deviceId,
+      updatedAt: task.updatedAt || task.createdAt || new Date().toISOString(),
+      syncVersion: (task.syncVersion || 0) + 1,
+    })
+  }
+
+  for (const agent of loadJSON(AGENTS_FILE)) {
+    pushQueue.push({
+      _type: 'agent',
+      ...agent,
+      deviceId: meta.deviceId,
+      updatedAt: agent.updatedAt || agent.createdAt || new Date().toISOString(),
+    })
+  }
+
+  for (const briefing of loadJSON(BRIEFINGS_FILE)) {
+    pushQueue.push({
+      _type: 'briefing',
+      ...briefing,
+      deviceId: meta.deviceId,
+    })
+  }
+
+  if (pushQueue.length > 0) tryPush()
 }
 
 // Debounced push (don't hammer server on rapid edits)
@@ -319,45 +461,99 @@ function tryPush() {
 function connectWebSocket() {
   if (!authToken || ws) return
 
-  const wsUrl = serverUrl.replace('http', 'ws') + '/sync/live?token=' + authToken
-  ws = new WebSocket(wsUrl)
+  wsShouldReconnect = true
+  const wsUrl = serverUrl.replace(/^http/, 'ws') + '/sync/live?token=' + authToken
 
-  ws.onopen = () => {
+  try {
+    ws = new WebSocket(wsUrl)
+  } catch (err) {
+    console.warn('[sync] WebSocket create failed:', err)
+    scheduleReconnect()
+    return
+  }
+
+  ws.on('open', () => {
     console.log('[sync] WebSocket connected')
-  }
+  })
 
-  ws.onmessage = (event: any) => {
+  ws.on('message', (raw) => {
     try {
-      const data = JSON.parse(event.data)
+      const data = JSON.parse(String(raw))
       if (data.type === 'sync_update') {
-        // Another device pushed changes — pull to get them
         console.log('[sync] Remote update detected, pulling...')
-        pull().then((result) => {
-          // Notify renderer to refresh
-          const win = BrowserWindow.getAllWindows()[0]
-          win?.webContents.send('sync:updated', result)
-        }).catch(console.error)
+        pull()
+          .then((result) => {
+            const win = BrowserWindow.getAllWindows()[0]
+            win?.webContents.send('sync:updated', result)
+          })
+          .catch(console.error)
       }
-    } catch {}
-  }
+    } catch {
+      /* ignore malformed messages */
+    }
+  })
 
-  ws.onclose = () => {
+  ws.on('close', () => {
     ws = null
-    // Reconnect after 5s
-    setTimeout(connectWebSocket, 5000)
-  }
+    scheduleReconnect()
+  })
 
-  ws.onerror = () => {
+  ws.on('error', (err) => {
+    console.warn('[sync] WebSocket error:', err.message)
     ws?.close()
-  }
+  })
+}
+
+function scheduleReconnect() {
+  if (!wsShouldReconnect || !authToken) return
+  if (wsReconnectTimer) clearTimeout(wsReconnectTimer)
+  wsReconnectTimer = setTimeout(() => {
+    wsReconnectTimer = null
+    connectWebSocket()
+  }, 5000)
 }
 
 function disconnectWebSocket() {
-  ws?.close()
-  ws = null
+  wsShouldReconnect = false
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer)
+    wsReconnectTimer = null
+  }
+  if (ws) {
+    ws.removeAllListeners()
+    ws.close()
+    ws = null
+  }
 }
 
 // ─── Lifecycle ─────────────────────────────────────────────────────────
+
+function startSyncSession() {
+  if (!authToken) return
+
+  // Pull remote first, then push local snapshot (covers seeded agents + offline writes)
+  pull()
+    .then(() => {
+      enqueueLocalSnapshot()
+    })
+    .catch((e) => {
+      console.warn('[sync] Initial pull failed:', e)
+      // Still try to push local data if server accepts writes later
+      enqueueLocalSnapshot()
+    })
+
+  connectWebSocket()
+
+  if (syncInterval) clearInterval(syncInterval)
+  syncInterval = setInterval(async () => {
+    try {
+      if (pushQueue.length > 0) await push()
+      await pull()
+    } catch (e) {
+      console.warn('[sync] Periodic sync failed:', e)
+    }
+  }, 60000)
+}
 
 /**
  * Initialize sync system. Call once after app.whenReady().
@@ -368,21 +564,7 @@ export function initSync() {
   authToken = meta.authToken
 
   if (authToken) {
-    // Initial pull
-    pull().catch(console.error)
-
-    // Connect WebSocket
-    connectWebSocket()
-
-    // Periodic sync (every 60s)
-    syncInterval = setInterval(async () => {
-      try {
-        if (pushQueue.length > 0) await push()
-        await pull()
-      } catch (e) {
-        console.warn('[sync] Periodic sync failed:', e)
-      }
-    }, 60000)
+    startSyncSession()
   }
 }
 

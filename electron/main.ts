@@ -16,6 +16,7 @@ function createWindow() {
     minHeight: 400,
     frame: false,          // Frameless for custom titlebar
     titleBarStyle: 'hidden',
+    backgroundColor: '#ffffff',
     titleBarOverlay: {
       color: 'transparent',
       symbolColor: '#666',
@@ -45,10 +46,34 @@ function createWindow() {
 
   // Load renderer
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    // Prefer IPv4 — Vite on Windows often binds ::1 only, which breaks some Chromium fetches
+    const rendererUrl = process.env['ELECTRON_RENDERER_URL'].replace(
+      '://localhost:',
+      '://127.0.0.1:'
+    )
+    console.log('[window] loading renderer', rendererUrl)
+    mainWindow.loadURL(rendererUrl)
+    mainWindow.webContents.openDevTools({ mode: 'detach' })
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  mainWindow.webContents.on('did-fail-load', (_event, code, desc, url) => {
+    console.error('[window] failed to load', { code, desc, url })
+  })
+
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[window] render process gone', details)
+  })
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow?.webContents
+      .executeJavaScript(
+        `({ root: document.getElementById('root')?.innerHTML?.length ?? -1, pepperflow: typeof window.pepperflow })`
+      )
+      .then((info) => console.log('[window] after load', info))
+      .catch((err) => console.error('[window] after load check failed', err))
+  })
 }
 
 function createTray() {
@@ -82,6 +107,12 @@ ipcMain.handle('system:hermes-status', async () => {
 
 ipcMain.handle('system:theme', async () => {
   return { theme: 'system' }
+})
+
+ipcMain.handle('system:setTheme', async (_event, theme: 'light' | 'dark' | 'system') => {
+  const { nativeTheme } = await import('electron')
+  nativeTheme.themeSource = theme
+  return { theme }
 })
 
 // ─── App Lifecycle ───────────────────────────────────────────────────

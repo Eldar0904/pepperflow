@@ -16,6 +16,8 @@ function copyDefaultAgents() {
   }
 }
 
+const watchIgnore = ['**/release/**', '**/out/**', '**/dist/**', '**/node_modules/**', '**/.git/**']
+
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin({ exclude: ['zod'] }), copyDefaultAgents()],
@@ -54,6 +56,14 @@ export default defineConfig({
       alias: {
         '@': resolve('src'),
         '@shared': resolve('shared'),
+      },
+    },
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+      watch: {
+        ignored: watchIgnore,
       },
     },
     build: {

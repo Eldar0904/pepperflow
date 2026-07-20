@@ -48,6 +48,16 @@
   body {
     @apply bg-surface text-foreground font-sans text-body antialiased;
     overflow: hidden;
+    height: 100%;
+    margin: 0;
+  }
+
+  html {
+    height: 100%;
+  }
+
+  #root {
+    height: 100%;
   }
 
   /* Custom scrollbar */
