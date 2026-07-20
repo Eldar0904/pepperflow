@@ -25,6 +25,12 @@ export function SettingsView() {
         <Divider />
         <ConnectionSettings />
         <Divider />
+        <div className="rounded-lg border border-dashed border-border px-4 py-3 space-y-1">
+          <p className="text-body-sm font-medium text-foreground">Scheduling & reminders</p>
+          <p className="text-caption text-foreground-muted">
+            Briefing schedules and task reminders are saved locally, but automation is not active yet.
+          </p>
+        </div>
         <BriefingSettings />
         <Divider />
         <ReminderSettings />

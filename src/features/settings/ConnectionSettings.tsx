@@ -1,80 +1,22 @@
-import { useState } from 'react'
-import { RefreshCw, Eye, EyeOff } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { Button, Input } from '@/components/ui'
-import { useSettingsStore } from './use-settings'
+import { Sparkles } from 'lucide-react'
 
+/**
+ * AI provider settings — placeholder until a provider is wired.
+ */
 export function ConnectionSettings() {
-  const { settings, checkingConnection, checkHermesConnection } = useSettingsStore()
-  const [showKey, setShowKey] = useState(false)
-
   return (
     <section>
-      <h2 className="text-heading-md text-foreground mb-4">Connection</h2>
+      <h2 className="text-heading-md text-foreground mb-4">AI Provider</h2>
 
-      <div className="space-y-4">
-        {/* Hermes status */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                'w-2.5 h-2.5 rounded-full',
-                settings.hermesConnected ? 'bg-success' : 'bg-error'
-              )}
-            />
-            <span className="text-body-sm">
-              {settings.hermesConnected
-                ? `Hermes connected${settings.hermesLatency ? ` (${settings.hermesLatency}ms)` : ''}`
-                : 'Hermes offline'
-              }
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={checkHermesConnection}
-            disabled={checkingConnection}
-          >
-            <RefreshCw size={14} className={checkingConnection ? 'animate-spin' : ''} />
-            {checkingConnection ? 'Checking...' : 'Test'}
-          </Button>
+      <div className="rounded-lg border border-border bg-surface-sunken px-4 py-4 space-y-2">
+        <div className="flex items-center gap-2 text-foreground">
+          <Sparkles size={16} className="text-accent" />
+          <span className="text-body-sm font-medium">Coming soon</span>
         </div>
-
-        {/* Hermes URL */}
-        <div>
-          <label className="text-body-sm text-foreground-muted block mb-1">Hermes URL</label>
-          <Input
-            value={settings.hermesUrl}
-            onChange={() => {}}
-            placeholder="http://localhost:3000"
-            className="font-mono text-body-sm"
-          />
-        </div>
-
-        {/* API Key */}
-        <div>
-          <label className="text-body-sm text-foreground-muted block mb-1">API Key</label>
-          <div className="flex gap-2">
-            <Input
-              type={showKey ? 'text' : 'password'}
-              value={settings.hermesApiKey || '••••••••••••'}
-              onChange={() => {}}
-              className="font-mono text-body-sm flex-1"
-            />
-            <Button variant="ghost" size="icon" onClick={() => setShowKey(!showKey)}>
-              {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
-            </Button>
-          </div>
-          <p className="text-caption text-foreground-muted mt-1">
-            Stored in %LOCALAPPDATA%\hermes\.env — not exposed to renderer
-          </p>
-        </div>
-
-        {/* Groq STT */}
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-success" />
-          <span className="text-body-sm">Groq STT available</span>
-        </div>
+        <p className="text-body-sm text-foreground-muted">
+          Chat, agent runs, briefings, and voice transcription are placeholders until an AI
+          provider is connected. Local task and agent management works offline.
+        </p>
       </div>
     </section>
   )

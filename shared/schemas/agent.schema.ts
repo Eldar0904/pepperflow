@@ -27,8 +27,8 @@ export const AgentPersonaSchema = z.object({
   briefingWeight: z.number().min(0).max(1).default(0.5),
   active: z.boolean().default(true),
   schedule: AgentScheduleSchema.default('daily'),
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 })
 
 export const CreateAgentSchema = AgentPersonaSchema.omit({

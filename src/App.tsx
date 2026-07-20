@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Shell, Sidebar, Header, StatusBar } from '@/components/layout'
 import { ToastContainer } from '@/components/ui'
 import { ErrorBoundary } from '@/components/common'
 import { useTheme } from '@/hooks/use-theme'
 import { useNavigation, type FeatureTab } from '@/hooks/use-navigation'
+import { useSettingsStore } from '@/features/settings/use-settings'
 import { TaskView } from '@/features/tasks'
 import { ChatView } from '@/features/chat'
 import { AgentManager } from '@/features/agents'
@@ -29,9 +30,12 @@ const featureViews: Record<FeatureTab, () => JSX.Element> = {
 export default function App() {
   useTheme()
   const { activeTab } = useNavigation()
-  const [hermesConnected, setHermesConnected] = useState(false)
+  const fetchSettings = useSettingsStore((s) => s.fetch)
 
-  // Keyboard shortcuts for tab switching
+  useEffect(() => {
+    fetchSettings()
+  }, [fetchSettings])
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -47,14 +51,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  // Check Hermes connection on mount
-  useEffect(() => {
-    // TODO: Replace with actual IPC call
-    // window.pepperflow.system.hermesStatus().then(s => setHermesConnected(s.connected))
-    const timer = setTimeout(() => setHermesConnected(true), 1000) // simulate
-    return () => clearTimeout(timer)
-  }, [])
-
   const FeatureView = featureViews[activeTab]
 
   return (
@@ -67,7 +63,7 @@ export default function App() {
             <FeatureView />
           </main>
         </ErrorBoundary>
-        <StatusBar hermesConnected={hermesConnected} />
+        <StatusBar />
       </div>
       <ToastContainer />
     </Shell>

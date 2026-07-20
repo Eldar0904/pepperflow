@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
+import { queueTaskChange, isAuthenticated } from '../services/sync-client'
 
 // ─── Store Path ────────────────────────────────────────────────────────
 
@@ -43,6 +44,13 @@ function saveTasks(tasks: Task[]) {
   }
 }
 
+// Helper: queue for sync if authenticated
+function syncTask(task: Task) {
+  if (isAuthenticated()) {
+    queueTaskChange(task)
+  }
+}
+
 // ─── Register Handlers ─────────────────────────────────────────────────
 
 export function registerTaskHandlers() {
@@ -66,6 +74,7 @@ export function registerTaskHandlers() {
     }
     tasks.push(newTask)
     saveTasks(tasks)
+    syncTask(newTask)
     return newTask
   })
 
@@ -76,6 +85,7 @@ export function registerTaskHandlers() {
 
     tasks[idx] = { ...tasks[idx], ...patch }
     saveTasks(tasks)
+    syncTask(tasks[idx])
     return tasks[idx]
   })
 
@@ -87,6 +97,7 @@ export function registerTaskHandlers() {
     tasks[idx].status = 'completed'
     tasks[idx].completedAt = new Date().toISOString()
     saveTasks(tasks)
+    syncTask(tasks[idx])
     return tasks[idx]
   })
 
@@ -97,6 +108,7 @@ export function registerTaskHandlers() {
 
     tasks[idx].status = 'archived'
     saveTasks(tasks)
+    syncTask(tasks[idx])
     return tasks[idx]
   })
 
@@ -108,6 +120,7 @@ export function registerTaskHandlers() {
     tasks[idx].status = 'active'
     tasks[idx].completedAt = null
     saveTasks(tasks)
+    syncTask(tasks[idx])
     return tasks[idx]
   })
 }

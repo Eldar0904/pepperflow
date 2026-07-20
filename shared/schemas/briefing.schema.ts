@@ -8,7 +8,7 @@ export const AgentBriefingSectionSchema = z.object({
   content: z.string(),                          // markdown body
   highlights: z.array(z.string()).default([]),   // key bullet points
   relatedTaskIds: z.array(z.string().uuid()).default([]),
-  generatedAt: z.string().datetime(),
+  generatedAt: z.string(),
 })
 
 export const BriefingSchema = z.object({
@@ -16,7 +16,7 @@ export const BriefingSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),  // YYYY-MM-DD
   sections: z.array(AgentBriefingSectionSchema),
   composedSummary: z.string(),                      // top-level merged summary
-  generatedAt: z.string().datetime(),
+  generatedAt: z.string(),
 })
 
 export type AgentBriefingSection = z.infer<typeof AgentBriefingSectionSchema>

@@ -1,135 +1,64 @@
 import { create } from 'zustand'
-
-// ─── Types ─────────────────────────────────────────────────────────────
-
-export interface AppSettings {
-  // Appearance
-  theme: 'system' | 'light' | 'dark'
-  accentColor: string
-
-  // Connection
-  hermesUrl: string
-  hermesApiKey: string
-  hermesConnected: boolean
-  hermesLatency: number | null
-
-  // Briefing
-  briefingTime: string          // "HH:MM"
-  briefingDays: string          // "weekdays" | "daily" | "manual"
-  quietHoursStart: string       // "HH:MM"
-  quietHoursEnd: string         // "HH:MM"
-  briefingNotify: boolean
-
-  // Reminders
-  remindersEnabled: boolean
-  reminderSound: string
-  snoozeDuration: number        // minutes
-
-  // Data
-  chatMessageCount: number
-  taskCount: number
-}
+import {
+  DEFAULT_APP_SETTINGS,
+  type AppSettings,
+  type UpdateAppSettings,
+} from '@shared/schemas/settings.schema'
+import { useThemeStore } from '@/hooks/use-theme'
 
 interface SettingsStore {
   settings: AppSettings
+  dataPath: string
+  taskCount: number
   loading: boolean
-  checkingConnection: boolean
 
-  // Actions
   fetch: () => Promise<void>
-  update: (patch: Partial<AppSettings>) => Promise<void>
-  checkHermesConnection: () => Promise<void>
+  update: (patch: UpdateAppSettings) => Promise<void>
   exportTasks: () => Promise<void>
-  clearChat: () => Promise<void>
+  openDataFolder: () => Promise<void>
 }
 
-const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'system',
-  accentColor: 'pepper',
-  hermesUrl: 'http://localhost:3000',
-  hermesApiKey: '',
-  hermesConnected: false,
-  hermesLatency: null,
-  briefingTime: '08:30',
-  briefingDays: 'weekdays',
-  quietHoursStart: '22:00',
-  quietHoursEnd: '07:00',
-  briefingNotify: true,
-  remindersEnabled: true,
-  reminderSound: 'default',
-  snoozeDuration: 5,
-  chatMessageCount: 0,
+export const useSettingsStore = create<SettingsStore>((set) => ({
+  settings: DEFAULT_APP_SETTINGS,
+  dataPath: '',
   taskCount: 0,
-}
-
-// ─── Store ─────────────────────────────────────────────────────────────
-
-export const useSettingsStore = create<SettingsStore>((set, get) => ({
-  settings: DEFAULT_SETTINGS,
   loading: false,
-  checkingConnection: false,
 
   fetch: async () => {
     set({ loading: true })
     try {
-      // Fetch from main process
-      const theme = await window.pepperflow.system.getTheme()
-      const status = await window.pepperflow.system.hermesStatus()
+      const [settings, dataPath, tasks] = await Promise.all([
+        window.pepperflow.settings.get(),
+        window.pepperflow.data.getPath(),
+        window.pepperflow.tasks.list(),
+      ])
 
-      set((state) => ({
-        settings: {
-          ...state.settings,
-          theme: theme.theme || 'system',
-          hermesConnected: status.connected,
-          hermesLatency: status.latency || null,
-        },
+      useThemeStore.getState().setTheme(settings.theme)
+
+      set({
+        settings,
+        dataPath,
+        taskCount: Array.isArray(tasks) ? tasks.length : 0,
         loading: false,
-      }))
-    } catch (e) {
+      })
+    } catch {
       set({ loading: false })
     }
   },
 
   update: async (patch) => {
-    set((state) => ({
-      settings: { ...state.settings, ...patch },
-    }))
-
-    // Sync theme to main process
+    const settings = await window.pepperflow.settings.update(patch)
     if (patch.theme) {
-      await window.pepperflow.system.setTheme(patch.theme)
+      useThemeStore.getState().setTheme(settings.theme)
     }
-  },
-
-  checkHermesConnection: async () => {
-    set({ checkingConnection: true })
-    try {
-      const status = await window.pepperflow.system.hermesStatus()
-      set((state) => ({
-        settings: {
-          ...state.settings,
-          hermesConnected: status.connected,
-          hermesLatency: status.latency || null,
-        },
-        checkingConnection: false,
-      }))
-    } catch {
-      set((state) => ({
-        settings: { ...state.settings, hermesConnected: false, hermesLatency: null },
-        checkingConnection: false,
-      }))
-    }
+    set({ settings })
   },
 
   exportTasks: async () => {
-    // TODO: IPC call to trigger JSON export dialog
-    console.log('TODO: Export tasks')
+    await window.pepperflow.data.exportTasks()
   },
 
-  clearChat: async () => {
-    await window.pepperflow.chat.clear()
-    set((state) => ({
-      settings: { ...state.settings, chatMessageCount: 0 },
-    }))
+  openDataFolder: async () => {
+    await window.pepperflow.data.openFolder()
   },
 }))

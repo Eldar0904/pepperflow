@@ -43,6 +43,21 @@ const api = {
     getHistory: (limit?: number) => ipcRenderer.invoke('briefing:history', limit),
   },
 
+  // ─── Sync ────────────────────────────────────────────────────
+  sync: {
+    login: (email: string, password: string) => ipcRenderer.invoke('sync:login', email, password),
+    register: (email: string, password: string, displayName?: string) => ipcRenderer.invoke('sync:register', email, password, displayName),
+    logout: () => ipcRenderer.invoke('sync:logout'),
+    status: () => ipcRenderer.invoke('sync:status'),
+    pull: () => ipcRenderer.invoke('sync:pull'),
+    push: () => ipcRenderer.invoke('sync:push'),
+    onUpdate: (cb: (result: any) => void) => {
+      const handler = (_: any, result: any) => cb(result)
+      ipcRenderer.on('sync:updated', handler)
+      return () => { ipcRenderer.removeListener('sync:updated', handler) }
+    },
+  },
+
   // ─── System ──────────────────────────────────────────────────
   system: {
     getTheme: () => ipcRenderer.invoke('system:theme'),

@@ -132,10 +132,14 @@ export function TaskCard({
           {/* Right side: metadata */}
           <div className="flex items-center gap-2 shrink-0">
             {task.reminderAt && (
-              <Bell size={12} className="text-foreground-muted" title="Has reminder" />
+              <span title="Has reminder">
+                <Bell size={12} className="text-foreground-muted" />
+              </span>
             )}
             {task.recurrence !== 'none' && (
-              <Repeat size={12} className="text-foreground-muted" title={task.recurrence} />
+              <span title={task.recurrence}>
+                <Repeat size={12} className="text-foreground-muted" />
+              </span>
             )}
             <DueDateBadge date={task.dueDate} />
           </div>

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Task, TaskPriority, TaskStatus } from '@shared/schemas/task.schema'
+import type { Task, TaskPriority } from '@shared/schemas/task.schema'
 
 // ─── Filter Types ──────────────────────────────────────────────────────
 
@@ -38,7 +38,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
   fetch: async () => {
     set({ loading: true })
     try {
-      const tasks = await window.pepperflow.tasks.list(get().filter)
+      const tasks = await window.pepperflow.tasks.list()
       set({ tasks, loading: false })
     } catch (e) {
       console.error('[TaskStore] fetch failed:', e)

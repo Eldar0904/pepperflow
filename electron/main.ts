@@ -3,6 +3,7 @@ import { join } from 'path'
 import { mkdirSync } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import { registerAllIpcHandlers } from './ipc'
+import { initSync, stopSync } from './services/sync-client'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -91,6 +92,10 @@ app.whenReady().then(() => {
   mkdirSync(dataDir, { recursive: true })
 
   registerAllIpcHandlers()
+
+  // Initialize sync (connects to server if previously authenticated)
+  initSync()
+
   createWindow()
   createTray()
 })
@@ -100,6 +105,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'win32') {
     app.quit()
   }
+})
+
+app.on('before-quit', () => {
+  // Flush pending sync queue
+  stopSync()
 })
 
 app.on('activate', () => {

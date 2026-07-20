@@ -1,0 +1,15 @@
+import { defineConfig } from 'vitest/config'
+import { resolve } from 'path'
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['shared/**/*.test.ts', 'electron/**/*.test.ts', 'src/**/*.test.ts'],
+  },
+  resolve: {
+    alias: {
+      '@': resolve('src'),
+      '@shared': resolve('shared'),
+    },
+  },
+})

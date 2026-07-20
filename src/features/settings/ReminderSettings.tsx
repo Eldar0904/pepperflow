@@ -50,7 +50,11 @@ export function ReminderSettings() {
           <label className="text-body-sm text-foreground-muted block mb-1">Sound</label>
           <select
             value={settings.reminderSound}
-            onChange={(e) => update({ reminderSound: e.target.value })}
+            onChange={(e) =>
+              update({
+                reminderSound: e.target.value as 'default' | 'chime' | 'bell' | 'none',
+              })
+            }
             disabled={!settings.remindersEnabled}
             className="h-9 rounded border border-border bg-surface px-3 text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 transition-colors"
           >

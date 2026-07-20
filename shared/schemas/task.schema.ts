@@ -10,11 +10,11 @@ export const TaskSchema = z.object({
   notes: z.string().default(''),
   priority: TaskPrioritySchema.default('medium'),
   status: TaskStatusSchema,
-  dueDate: z.string().datetime().nullable().default(null),
-  reminderAt: z.string().datetime().nullable().default(null),
+  dueDate: z.string().nullable().default(null),
+  reminderAt: z.string().nullable().default(null),
   recurrence: RecurrenceSchema.default('none'),
-  createdAt: z.string().datetime(),
-  completedAt: z.string().datetime().nullable().default(null),
+  createdAt: z.string(),
+  completedAt: z.string().nullable().default(null),
 })
 
 export const CreateTaskSchema = TaskSchema.omit({

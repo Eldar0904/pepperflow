@@ -1,16 +1,13 @@
 import { MessageSquare } from 'lucide-react'
 import { EmptyState } from '@/components/common'
 
-/**
- * Placeholder for Phase 3 — Chat UI.
- * Replace with ChatView once chat IPC is wired.
- */
+/** @deprecated Use ChatView — kept for reference */
 export function ChatPlaceholder() {
   return (
     <EmptyState
       icon={MessageSquare}
-      title="Start a conversation"
-      description="Talk to your assistant — ask questions, create tasks, or get help planning your day."
+      title="Chat coming soon"
+      description="Conversational assistance will appear here once an AI provider is connected."
     />
   )
 }

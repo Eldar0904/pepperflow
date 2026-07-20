@@ -90,7 +90,7 @@ function MessageContent({ content }: { content: string }) {
         // Bold: **text**
         let rendered = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         // Inline code: `text`
-        rendered = rendered.replace(/\`(.*?)\`/g, '<code class="px-1 py-0.5 rounded bg-surface-sunken text-body-sm font-mono">$1</code>')
+        rendered = rendered.replace(/`(.*?)`/g, '<code class="px-1 py-0.5 rounded bg-surface-sunken text-body-sm font-mono">$1</code>')
         // Bullet points
         if (rendered.startsWith('• ') || rendered.startsWith('- ')) {
           return (

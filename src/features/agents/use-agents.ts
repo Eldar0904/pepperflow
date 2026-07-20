@@ -68,18 +68,11 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
 
   testAgent: async (id) => {
     set({ testLoading: true, testResult: null })
-    try {
-      // TODO: Wire to actual IPC once agent-runner is built
-      // const result = await window.pepperflow.agents.test(id)
-      await new Promise((r) => setTimeout(r, 1500))
-      const agent = get().agents.find((a) => a.id === id)
-      set({
-        testResult: `**${agent?.name || 'Agent'}** says:\n\n• Focus on the API integration task — it unblocks 3 downstream items.\n• The quarterly report deadline is in 4 days with no progress.\n• Consider deferring the wiki cleanup to next week.`,
-        testLoading: false,
-      })
-    } catch (e: any) {
-      set({ testResult: `Error: ${e.message}`, testLoading: false })
-    }
+    const agent = get().agents.find((a) => a.id === id)
+    set({
+      testResult: `**${agent?.name || 'Agent'}** — agent runs are coming soon.\n\nConnect an AI provider to test this persona against your tasks.`,
+      testLoading: false,
+    })
   },
 
   clearTestResult: () => set({ testResult: null }),

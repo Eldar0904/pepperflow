@@ -1,6 +1,7 @@
 import { Sun, Moon, Monitor } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useThemeStore } from '@/hooks/use-theme'
+import { useSettingsStore } from './use-settings'
 
 const themes = [
   { value: 'system' as const, label: 'System', icon: Monitor },
@@ -17,7 +18,12 @@ const accentColors = [
 ]
 
 export function AppearanceSettings() {
-  const { theme, setTheme } = useThemeStore()
+  const { theme } = useThemeStore()
+  const update = useSettingsStore((s) => s.update)
+
+  const setTheme = (value: 'system' | 'light' | 'dark') => {
+    void update({ theme: value })
+  }
 
   return (
     <section>

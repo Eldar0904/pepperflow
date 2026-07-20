@@ -30,7 +30,11 @@ export function BriefingSettings() {
             <label className="text-body-sm text-foreground-muted block mb-1">Schedule</label>
             <select
               value={settings.briefingDays}
-              onChange={(e) => update({ briefingDays: e.target.value })}
+              onChange={(e) =>
+                update({
+                  briefingDays: e.target.value as 'weekdays' | 'daily' | 'manual',
+                })
+              }
               className="h-9 rounded border border-border bg-surface px-3 text-body-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 transition-colors"
             >
               {dayOptions.map((opt) => (
