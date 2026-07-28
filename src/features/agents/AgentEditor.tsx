@@ -136,7 +136,7 @@ export function AgentEditor({ agent, open, onClose }: AgentEditorProps) {
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   placeholder="e.g. Focus & Priority Coach"
-                  maxLength={100}
+                  maxLength={320}
                 />
               </div>
             </div>
@@ -146,14 +146,14 @@ export function AgentEditor({ agent, open, onClose }: AgentEditorProps) {
           <div>
             <label className="text-caption text-foreground-muted block mb-1">
               System Prompt
-              <span className="text-foreground-muted/60 ml-1">({systemPrompt.length}/5000)</span>
+              <span className="text-foreground-muted/60 ml-1">({systemPrompt.length}/12000)</span>
             </label>
             <textarea
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
               placeholder="Describe this agent's personality, perspective, and how it should analyze your tasks..."
               rows={6}
-              maxLength={5000}
+              maxLength={12000}
               className="flex w-full rounded border border-border bg-surface px-3 py-2 text-body placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:border-border-focus resize-none transition-colors font-mono text-body-sm"
             />
           </div>

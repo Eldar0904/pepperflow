@@ -4,9 +4,9 @@ export function AboutSection() {
       <h2 className="text-heading-md text-foreground mb-4">About</h2>
       <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">🌶️</span>
+          <span className="text-2xl">🍍</span>
           <div>
-            <p className="text-body font-medium">Pepperflow v2.0.0</p>
+            <p className="text-body font-medium">Pineapple v2.0.0</p>
             <p className="text-caption text-foreground-muted">
               Multi-agent personal assistant
             </p>

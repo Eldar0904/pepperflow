@@ -3,8 +3,6 @@ import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
 
-// ─── Store Path ────────────────────────────────────────────────────────
-
 const DATA_DIR = join(app.getPath('userData'), 'data')
 const CHAT_FILE = join(DATA_DIR, 'chat-history.json')
 
@@ -20,9 +18,9 @@ interface ChatMessage {
   }
 }
 
-// ─── Persistence ───────────────────────────────────────────────────────
-
 const MAX_MESSAGES = 200
+const UNAVAILABLE_REPLY =
+  'Chat is not connected to an AI provider yet. Local task management still works — AI replies will return once a provider is configured.'
 
 function loadHistory(): ChatMessage[] {
   try {
@@ -44,82 +42,6 @@ function saveHistory(messages: ChatMessage[]) {
   }
 }
 
-// ─── Hermes Client ─────────────────────────────────────────────────────
-
-const HERMES_BASE = 'http://localhost:3000'
-
-async function sendToHermes(
-  messages: ChatMessage[],
-  onChunk: (chunk: string) => void
-): Promise<string> {
-  // Build prompt from recent history
-  const prompt = messages.slice(-20).map((m) => ({
-    role: m.role,
-    content: m.content,
-  }))
-
-  try {
-    const res = await fetch(`${HERMES_BASE}/v1/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // TODO: Add API key from settings
-        // 'Authorization': `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        messages: prompt,
-        stream: true,
-      }),
-    })
-
-    if (!res.ok) {
-      throw new Error(`Hermes error: ${res.status} ${res.statusText}`)
-    }
-
-    // Handle streaming response
-    const reader = res.body?.getReader()
-    const decoder = new TextDecoder()
-    let fullContent = ''
-
-    if (reader) {
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        const text = decoder.decode(value, { stream: true })
-        const lines = text.split('\n')
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6)
-            if (data === '[DONE]') continue
-
-            try {
-              const parsed = JSON.parse(data)
-              const chunk = parsed.choices?.[0]?.delta?.content || ''
-              if (chunk) {
-                fullContent += chunk
-                onChunk(chunk)
-              }
-            } catch {
-              // Skip malformed chunks
-            }
-          }
-        }
-      }
-    }
-
-    return fullContent
-  } catch (e: any) {
-    // Fallback: return error as assistant message
-    const fallback = `I'm having trouble connecting to Hermes. Error: ${e.message}`
-    onChunk(fallback)
-    return fallback
-  }
-}
-
-// ─── Register Handlers ─────────────────────────────────────────────────
-
 export function registerChatHandlers() {
   ipcMain.handle('chat:history', async () => {
     return loadHistory()
@@ -128,7 +50,6 @@ export function registerChatHandlers() {
   ipcMain.handle('chat:send', async (event, userMessage: string) => {
     const history = loadHistory()
 
-    // Add user message
     const userMsg: ChatMessage = {
       id: `msg-${Date.now()}-user`,
       role: 'user',
@@ -138,22 +59,14 @@ export function registerChatHandlers() {
     history.push(userMsg)
     saveHistory(history)
 
-    // Get the sender window for streaming
     const win = BrowserWindow.fromWebContents(event.sender)
-
-    // Send to Hermes with streaming
-    const fullResponse = await sendToHermes(history, (chunk) => {
-      win?.webContents.send('chat:stream', chunk)
-    })
-
-    // Signal stream complete
+    win?.webContents.send('chat:stream', UNAVAILABLE_REPLY)
     win?.webContents.send('chat:stream', '[DONE]')
 
-    // Save assistant response
     const assistantMsg: ChatMessage = {
       id: `msg-${Date.now()}-assistant`,
       role: 'assistant',
-      content: fullResponse,
+      content: UNAVAILABLE_REPLY,
       timestamp: new Date().toISOString(),
     }
     history.push(assistantMsg)

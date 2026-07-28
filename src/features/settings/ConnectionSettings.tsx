@@ -15,7 +15,8 @@ export function ConnectionSettings() {
         </div>
         <p className="text-body-sm text-foreground-muted">
           Chat, agent runs, briefings, and voice transcription are placeholders until an AI
-          provider is connected. Local task and agent management works offline.
+          provider is connected. Pineapple is not linked to Hermes. Local task and agent
+          management works offline.
         </p>
       </div>
     </section>

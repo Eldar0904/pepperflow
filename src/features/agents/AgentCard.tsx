@@ -42,6 +42,7 @@ export function AgentCard({ agent, onToggle, onEdit, onDelete }: AgentCardProps)
             <Badge variant={agent.active ? 'accent' : 'default'}>
               {agent.active ? 'Active' : 'Inactive'}
             </Badge>
+            {agent.readOnly && <Badge variant="default">Read only</Badge>}
           </div>
           <p className="text-body-sm text-foreground-muted mt-0.5">{agent.role}</p>
 
@@ -97,10 +98,22 @@ export function AgentCard({ agent, onToggle, onEdit, onDelete }: AgentCardProps)
             />
           </button>
 
-          <Button variant="ghost" size="icon" onClick={() => onEdit(agent.id)} title="Edit">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onEdit(agent.id)}
+            title={agent.readOnly ? 'Read only' : 'Edit'}
+            disabled={agent.readOnly}
+          >
             <Pencil size={14} />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => onDelete(agent.id)} title="Delete">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onDelete(agent.id)}
+            title={agent.readOnly ? 'Read only' : 'Delete'}
+            disabled={agent.readOnly}
+          >
             <Trash2 size={14} className="text-error" />
           </Button>
         </div>

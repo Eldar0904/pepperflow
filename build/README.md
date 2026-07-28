@@ -1,4 +1,4 @@
-# Building Pepperflow for another device
+# Building Pineapple for another device
 
 ## Create the Windows installer
 
@@ -11,7 +11,7 @@ npm run dist
 Output:
 
 ```
-release\2.0.0\Pepperflow-Setup-2.0.0.exe
+release\2.0.0\Pineapple-Setup-2.0.0.exe
 ```
 
 Copy that `.exe` to the other Windows PC and run it. No Node.js required on the target machine.
@@ -28,7 +28,7 @@ npx electron-builder --win --config electron-builder.yml
 
 ## Optional: custom app icon
 
-Add `build/icon.ico` (256×256) before running `npm run dist`.
+Add `build/icon.ico` (256x256) before running `npm run dist`.
 
 ## User data location (after install)
 

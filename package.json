@@ -1,8 +1,8 @@
 {
-  "name": "pepperflow-v2",
+  "name": "pineapple",
   "version": "2.0.0",
-  "description": "Multi-agent personal assistant — local-first desktop app",
-  "author": "Pepperflow",
+  "description": "Pineapple personal assistant — local-first desktop app",
+  "author": "Pineapple",
   "main": "out/main/index.js",
   "scripts": {
     "postinstall": "node scripts/install-electron.mjs",

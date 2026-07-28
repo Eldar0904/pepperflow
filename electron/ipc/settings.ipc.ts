@@ -64,8 +64,8 @@ export function registerSettingsHandlers() {
   ipcMain.handle('data:export-tasks', async () => {
     const tasksFile = join(dataDir(), 'tasks.json')
     const result = await dialog.showSaveDialog({
-      title: 'Export Pepperflow tasks',
-      defaultPath: `pepperflow-tasks-${new Date().toISOString().slice(0, 10)}.json`,
+      title: 'Export Pineapple tasks',
+      defaultPath: `pineapple-tasks-${new Date().toISOString().slice(0, 10)}.json`,
       filters: [{ name: 'JSON', extensions: ['json'] }],
     })
 

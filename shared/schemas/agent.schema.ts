@@ -20,13 +20,14 @@ export const AgentScheduleSchema = z.enum(['daily', 'weekdays', 'weekly', 'manua
 export const AgentPersonaSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1).max(50),
-  role: z.string().min(1).max(100),
+  role: z.string().min(1).max(320),
   avatar: z.string().min(1),   // emoji or file path
-  systemPrompt: z.string().min(10).max(5000),
+  systemPrompt: z.string().min(10).max(12000),
   skills: z.array(AgentSkillSchema).min(1),
   briefingWeight: z.number().min(0).max(1).default(0.5),
   active: z.boolean().default(true),
   schedule: AgentScheduleSchema.default('daily'),
+  readOnly: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -35,6 +36,7 @@ export const CreateAgentSchema = AgentPersonaSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  readOnly: true,
 })
 
 export type AgentSkill = z.infer<typeof AgentSkillSchema>

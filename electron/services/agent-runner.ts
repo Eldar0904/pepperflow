@@ -1,19 +1,11 @@
 /**
- * Agent Runner — executes an agent persona against task context via Hermes.
- *
- * Each agent gets:
- * - Its systemPrompt as the system message
- * - A structured snapshot of the user's current tasks as context
- * - A directive to produce a briefing section
- *
- * Returns the agent's markdown output.
+ * Agent Runner — builds briefing sections from agent personas + task context.
+ * AI provider execution is not wired yet; returns a clear offline placeholder.
  */
 
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
-
-// ─── Types ─────────────────────────────────────────────────────────────
 
 interface Task {
   id: string
@@ -50,12 +42,6 @@ interface AgentRunResult {
   generatedAt: string
 }
 
-// ─── Hermes Config ─────────────────────────────────────────────────────
-
-const HERMES_BASE = 'http://localhost:3000'
-
-// ─── Task Context Builder ──────────────────────────────────────────────
-
 function loadTasks(): Task[] {
   const tasksFile = join(app.getPath('userData'), 'data', 'tasks.json')
   try {
@@ -67,123 +53,34 @@ function loadTasks(): Task[] {
 }
 
 function buildTaskContext(tasks: Task[]): string {
-  const active = tasks.filter((t) => t.status === 'active')
-  const completedRecently = tasks.filter((t) => {
-    if (t.status !== 'completed' || !t.completedAt) return false
-    const completedAt = new Date(t.completedAt)
-    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
-    return completedAt > dayAgo
-  })
-
-  const now = new Date()
+  const active = tasks.filter((t) => t.status === 'active' || t.status === 'todo' || t.status === 'in_progress')
   const lines: string[] = []
-
-  lines.push(`=== TASK SNAPSHOT (${now.toISOString().slice(0, 10)}) ===`)
   lines.push(`Active tasks: ${active.length}`)
-  lines.push(`Completed in last 24h: ${completedRecently.length}`)
-  lines.push('')
-
-  // Active tasks with details
-  lines.push('--- ACTIVE TASKS ---')
-  for (const task of active) {
-    let line = `- [${task.priority.toUpperCase()}] "${task.title}"`
-    if (task.dueDate) {
-      const due = new Date(task.dueDate)
-      const daysUntil = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-      if (daysUntil < 0) line += ` (OVERDUE by ${Math.abs(daysUntil)} days)`
-      else if (daysUntil === 0) line += ' (DUE TODAY)'
-      else line += ` (due in ${daysUntil} days)`
-    }
-    if (task.recurrence !== 'none') line += ` [recurring: ${task.recurrence}]`
-    if (task.notes) line += `\n  Notes: ${task.notes.slice(0, 100)}`
-    lines.push(line)
+  for (const task of active.slice(0, 10)) {
+    lines.push(`- [${task.priority}] ${task.title}`)
   }
-
-  if (completedRecently.length > 0) {
-    lines.push('')
-    lines.push('--- COMPLETED RECENTLY ---')
-    for (const task of completedRecently) {
-      lines.push(`- ✓ "${task.title}" (completed ${task.completedAt?.slice(11, 16)})`)
-    }
-  }
-
   return lines.join('\n')
 }
 
-// ─── Agent Execution ───────────────────────────────────────────────────
-
 /**
  * Execute a single agent against the current task context.
+ * Placeholder until an AI provider is connected.
  */
 export async function runAgent(agent: AgentPersona): Promise<AgentRunResult> {
   const tasks = loadTasks()
   const taskContext = buildTaskContext(tasks)
 
-  const messages = [
-    {
-      role: 'system' as const,
-      content: agent.systemPrompt,
-    },
-    {
-      role: 'user' as const,
-      content: `Here is my current task state. Please provide your analysis based on your role as "${agent.role}".\n\n${taskContext}`,
-    },
-  ]
-
-  try {
-    const res = await fetch(`${HERMES_BASE}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages,
-        stream: false,
-        temperature: 0.7,
-        max_tokens: 500,
-      }),
-    })
-
-    if (!res.ok) {
-      throw new Error(`Hermes error: ${res.status}`)
-    }
-
-    const data = await res.json()
-    const content = data.choices?.[0]?.message?.content || 'No response from agent.'
-
-    // Extract bullet points as highlights
-    const highlights = content
-      .split('\n')
-      .filter((line: string) => line.trim().startsWith('•') || line.trim().startsWith('-'))
-      .map((line: string) => line.trim().replace(/^[•\-]\s*/, ''))
-      .slice(0, 5)
-
-    // Find related task IDs (match task titles mentioned in response)
-    const activeTasks = tasks.filter((t) => t.status === 'active')
-    const relatedTaskIds = activeTasks
-      .filter((t) => content.toLowerCase().includes(t.title.toLowerCase().slice(0, 20)))
-      .map((t) => t.id)
-
-    return {
-      agentId: agent.id,
-      agentName: agent.name,
-      agentRole: agent.role,
-      agentAvatar: agent.avatar,
-      content,
-      highlights,
-      relatedTaskIds,
-      generatedAt: new Date().toISOString(),
-    }
-  } catch (e: any) {
-    // Return a graceful fallback
-    return {
-      agentId: agent.id,
-      agentName: agent.name,
-      agentRole: agent.role,
-      agentAvatar: agent.avatar,
-      content: `⚠️ Unable to generate analysis. ${e.message || 'Hermes may be offline.'}`,
-      highlights: [],
-      relatedTaskIds: [],
-      generatedAt: new Date().toISOString(),
-    }
+  return {
+    agentId: agent.id,
+    agentName: agent.name,
+    agentRole: agent.role,
+    agentAvatar: agent.avatar,
+    content:
+      `AI analysis for **${agent.name}** (${agent.role}) is not available yet — no AI provider is connected.\n\n` +
+      `Current task snapshot:\n${taskContext || '(no active tasks)'}`,
+    highlights: [],
+    relatedTaskIds: [],
+    generatedAt: new Date().toISOString(),
   }
 }
 
@@ -198,10 +95,7 @@ export async function runAllAgents(agents: AgentPersona[]): Promise<AgentRunResu
 
   if (activeAgents.length === 0) return []
 
-  // Run in parallel
-  const results = await Promise.allSettled(
-    activeAgents.map((agent) => runAgent(agent))
-  )
+  const results = await Promise.allSettled(activeAgents.map((agent) => runAgent(agent)))
 
   return results
     .filter((r): r is PromiseFulfilledResult<AgentRunResult> => r.status === 'fulfilled')

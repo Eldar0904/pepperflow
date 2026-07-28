@@ -82,10 +82,10 @@ function createTray() {
   tray = new Tray(icon)
 
   const contextMenu = Menu.buildFromTemplate([
-    { label: 'Show Pepperflow', click: () => mainWindow?.show() },
+    { label: 'Show Pineapple', click: () => mainWindow?.show() },
     { type: 'separator' },
     {
-      label: 'Quit Pepperflow',
+      label: 'Quit Pineapple',
       click: () => {
         app.isQuitting = true
         app.quit()
@@ -93,16 +93,20 @@ function createTray() {
     },
   ])
 
-  tray.setToolTip('Pepperflow')
+  tray.setToolTip('Pineapple')
   tray.setContextMenu(contextMenu)
   tray.on('click', () => mainWindow?.show())
 }
 
 // ─── IPC Handlers ────────────────────────────────────────────────────
 
+ipcMain.handle('system:ai-status', async () => {
+  return { connected: false, provider: null }
+})
+
+// Kept for older preload callers during transition
 ipcMain.handle('system:hermes-status', async () => {
-  // TODO: Ping Hermes API
-  return { connected: true, latency: 12 }
+  return { connected: false, provider: null }
 })
 
 ipcMain.handle('system:theme', async () => {

@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => showBootError(e.reason))
 
 try {
   if (!el) throw new Error('#root element missing')
-  el.textContent = 'Loading Pepperflow…'
+  el.textContent = 'Loading Pineapple...'
   createRoot(el).render(
     <StrictMode>
       <ErrorBoundary>

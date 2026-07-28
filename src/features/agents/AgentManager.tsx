@@ -24,6 +24,10 @@ export function AgentManager() {
 
   const handleEdit = (id: string) => {
     const agent = agents.find((a) => a.id === id)
+    if (agent?.readOnly) {
+      toast('info', 'Built-in agents are read-only')
+      return
+    }
     if (agent) {
       setEditingAgent(agent)
       setEditorOpen(true)

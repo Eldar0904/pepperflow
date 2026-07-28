@@ -79,7 +79,9 @@ const api = {
     getTheme: () => ipcRenderer.invoke('system:theme'),
     setTheme: (theme: 'light' | 'dark' | 'system') =>
       ipcRenderer.invoke('system:setTheme', theme),
-    hermesStatus: () => ipcRenderer.invoke('system:hermes-status'),
+    aiStatus: () => ipcRenderer.invoke('system:ai-status'),
+    /** @deprecated use aiStatus — Hermes removed */
+    hermesStatus: () => ipcRenderer.invoke('system:ai-status'),
   },
 }
 

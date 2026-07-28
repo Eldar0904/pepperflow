@@ -25,6 +25,7 @@ interface AgentPersona {
   briefingWeight: number
   active: boolean
   schedule: string
+  readOnly?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -60,37 +61,52 @@ function syncAgent(agent: AgentPersona) {
 // ─── Load Default Agents (first run) ───────────────────────────────────
 
 function ensureDefaultAgents() {
-  if (existsSync(AGENTS_FILE)) return
-
   const defaultsDir = join(__dirname, '../../resources/default-agents')
-  const defaultFiles = ['prioritizer.json', 'risk-analyst.json', 'wellness-coach.json', 'strategist.json']
-  const agents: AgentPersona[] = []
+  const defaultFiles = [
+    'executive-assistant.json',
+    'communication-triage.json',
+    'prioritizer.json',
+    'risk-analyst.json',
+    'wellness-coach.json',
+    'strategist.json',
+  ]
+  const agents = loadAgents()
+  const existingIds = new Set(agents.map((a) => a.id))
+  const existingNames = new Set(agents.map((a) => a.name.toLowerCase()))
+  let changed = false
 
   for (const file of defaultFiles) {
     try {
       const filePath = join(defaultsDir, file)
-      if (existsSync(filePath)) {
-        const data = JSON.parse(readFileSync(filePath, 'utf-8'))
-        agents.push({
-          id: randomUUID(),
-          name: data.name,
-          role: data.role,
-          avatar: data.avatar,
-          systemPrompt: data.systemPrompt,
-          skills: data.skills,
-          briefingWeight: data.briefingWeight ?? 0.5,
-          active: true,
-          schedule: data.schedule ?? 'daily',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        })
-      }
+      if (!existsSync(filePath)) continue
+
+      const data = JSON.parse(readFileSync(filePath, 'utf-8'))
+      const stableId = typeof data.id === 'string' ? data.id : null
+      if (stableId && existingIds.has(stableId)) continue
+      if (existingNames.has(String(data.name).toLowerCase())) continue
+
+      const now = new Date().toISOString()
+      agents.push({
+        id: stableId ?? randomUUID(),
+        name: data.name,
+        role: data.role,
+        avatar: data.avatar,
+        systemPrompt: data.systemPrompt,
+        skills: data.skills,
+        briefingWeight: data.briefingWeight ?? 0.5,
+        active: data.active ?? true,
+        schedule: data.schedule ?? 'daily',
+        readOnly: data.readOnly ?? false,
+        createdAt: now,
+        updatedAt: now,
+      })
+      changed = true
     } catch (e) {
       console.error(`[agents.ipc] Failed to load default: ${file}`, e)
     }
   }
 
-  if (agents.length > 0) {
+  if (changed) {
     saveAgents(agents)
   }
 }
@@ -124,6 +140,7 @@ export function registerAgentHandlers() {
       briefingWeight: data.briefingWeight ?? 0.5,
       active: data.active ?? true,
       schedule: data.schedule || 'daily',
+      readOnly: false,
       createdAt: now,
       updatedAt: now,
     }
@@ -138,10 +155,12 @@ export function registerAgentHandlers() {
     const agents = loadAgents()
     const idx = agents.findIndex((a) => a.id === id)
     if (idx === -1) throw new Error(`Agent not found: ${id}`)
+    if (agents[idx].readOnly) throw new Error('This agent is read-only and cannot be edited')
 
     agents[idx] = {
       ...agents[idx],
       ...patch,
+      readOnly: agents[idx].readOnly ?? false,
       updatedAt: new Date().toISOString(),
     }
     saveAgents(agents)
@@ -152,6 +171,7 @@ export function registerAgentHandlers() {
   ipcMain.handle('agents:delete', async (_event, id: string) => {
     const agents = loadAgents()
     const existing = agents.find((a) => a.id === id)
+    if (existing?.readOnly) throw new Error('This agent is read-only and cannot be deleted')
     // No server tombstone yet — deactivate remotely so PWA reflects removal intent
     if (existing) {
       syncAgent({

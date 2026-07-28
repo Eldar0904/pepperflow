@@ -1,5 +1,5 @@
 /**
- * Sync Client for Pepperflow Desktop
+ * Sync Client for Pineapple Desktop
  *
  * Responsibilities:
  * - Push local changes to sync server on every write
@@ -179,7 +179,7 @@ export async function loginWithGoogle(): Promise<boolean> {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         res.end(
           '<!doctype html><html><body style="font-family:system-ui;padding:2rem">' +
-            '<h1>Signed in to Pepperflow</h1><p>You can close this window and return to the app.</p>' +
+            '<h1>Signed in to Pineapple</h1><p>You can close this window and return to the app.</p>' +
             '</body></html>'
         )
 
@@ -310,6 +310,7 @@ export async function pull(): Promise<{ tasks: number; briefings: number; agents
           briefingWeight: remote.briefing_weight,
           active: !!remote.active,
           schedule: remote.schedule,
+          readOnly: !!(remote.read_only ?? remote.readOnly),
           createdAt: remote.created_at,
           updatedAt: remote.updated_at,
         })

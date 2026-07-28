@@ -1,6 +1,6 @@
-appId: com.pepperflow.app
-productName: Pepperflow
-copyright: Copyright © 2026 Pepperflow
+appId: com.pineapple.app
+productName: Pineapple
+copyright: Copyright © 2026 Pineapple
 
 directories:
   buildResources: build
@@ -28,8 +28,8 @@ nsis:
   allowElevation: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Pepperflow
-  uninstallDisplayName: Pepperflow
+  shortcutName: Pineapple
+  uninstallDisplayName: Pineapple
   deleteAppDataOnUninstall: false
 
 mac:
